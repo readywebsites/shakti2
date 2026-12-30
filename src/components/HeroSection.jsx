@@ -24,7 +24,6 @@ export function HeroSection() {
   const pauseTimerRef = useRef(0);
   const isTransitioningRef = useRef(false);
   const wheelAccumRef = useRef(0);
-  const pointerRef = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const photoRefs = useRef([]);
   const copyRef = useRef(null);
   const barRef = useRef(null);
@@ -102,15 +101,13 @@ export function HeroSection() {
       visualDepthRef.current += (targetDepthRef.current - visualDepthRef.current) * dLerp;
       const d = visualDepthRef.current;
 
-      const p = pointerRef.current;
-      p.x += (p.tx - p.x) * Math.min(1, dt * 4);
-      p.y += (p.ty - p.y) * Math.min(1, dt * 4);
-
       const nearest = clamp(Math.round(d), 0, LAST_SLIDE_IDX);
       if (nearest !== activeIdxRef.current) {
         activeIdxRef.current = nearest;
         setActiveIndex(nearest);
       }
+
+      const isMobile = window.innerWidth <= 760;
 
       HERO_SLIDES.forEach((_, idx) => {
         const el = photoRefs.current[idx];
@@ -124,33 +121,46 @@ export function HeroSection() {
         }
         el.style.visibility = 'visible';
 
-        let scale;
+        let scale = 1.0;
         let opacity;
-        let blur;
+        let blur = 0;
         let zIndex;
 
-        if (rel >= 0) {
-          const t = 1 - clamp(rel, 0, 1);
-          const eased = easeOutCubic(t);
-          scale = 0.72 + eased * 0.28;
-          opacity = clamp(Math.pow(t, 1.35), 0, 1);
-          blur = (1 - eased) * 10;
-          zIndex = 2;
+        if (isMobile) {
+          // Phone keeps the moving zoom transition + CSS horizontal pan across each building
+          if (rel >= 0) {
+            const t = 1 - clamp(rel, 0, 1);
+            const eased = easeOutCubic(t);
+            scale = 1.0;
+            opacity = clamp(Math.pow(t, 1.15), 0, 1);
+            blur = (1 - eased) * 8;
+            zIndex = 2;
+          } else {
+            const t = clamp(-rel, 0, 1);
+            scale = 1.0 + Math.pow(t, 1.3) * 1.46;
+            opacity = clamp(1 - Math.pow(t, 1.45), 0, 1);
+            blur = t * 12;
+            zIndex = 3;
+          }
         } else {
-          const t = clamp(-rel, 0, 1);
-          scale = 1 + Math.pow(t, 1.3) * 1.45;
-          opacity = clamp(1 - Math.pow(t, 1.55), 0, 1);
-          blur = t * 14;
-          zIndex = 3;
+          // Desktop stays completely static & full-frame with a crisp opacity crossfade
+          if (rel >= 0) {
+            const t = 1 - clamp(rel, 0, 1);
+            opacity = clamp(easeOutCubic(t), 0, 1);
+            zIndex = 2;
+          } else {
+            const t = clamp(-rel, 0, 1);
+            opacity = clamp(1 - easeOutCubic(t), 0, 1);
+            zIndex = 3;
+          }
         }
-
-        const px = p.x * -16 * (1 - Math.min(Math.abs(rel), 1));
-        const py = p.y * -10 * (1 - Math.min(Math.abs(rel), 1));
 
         el.style.zIndex = String(zIndex);
         el.style.opacity = opacity.toFixed(4);
-        el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        el.style.filter = blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : 'none';
+        el.style.transform = isMobile
+          ? `scale(${scale.toFixed(4)})`
+          : 'none';
+        el.style.filter = isMobile && blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : 'none';
       });
 
       if (barRef.current) {
@@ -260,11 +270,6 @@ export function HeroSection() {
       touchYRef.current = null;
     };
 
-    const onPointerMove = (e) => {
-      pointerRef.current.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
-      pointerRef.current.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
-    };
-
     const onKeyDown = (e) => {
       if (unlockedRef.current) {
         if (window.scrollY <= 4 && ['ArrowUp', 'PageUp'].includes(e.key)) {
@@ -302,7 +307,6 @@ export function HeroSection() {
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('click', onNavClick);
 
@@ -313,7 +317,6 @@ export function HeroSection() {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('click', onNavClick);
     };
@@ -351,7 +354,7 @@ export function HeroSection() {
                 alt={item.alt}
                 loading={idx < 3 ? 'eager' : 'lazy'}
                 decoding="async"
-                className="hero-photo-tunnel"
+                className={`hero-photo-tunnel${idx === activeIndex ? ' is-active' : ''}`}
                 aria-hidden={idx !== activeIndex}
               />
             ))}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -52,6 +52,23 @@ export function HomeSections({ onBackToTop }) {
     setCarouselIdx((prev) => (prev + dir + FEATURED_SHOWCASE.length) % FEATURED_SHOWCASE.length);
   };
 
+  // Horizontal touch swipe for the spotlight carousel on mobile/tablets
+  const swipeStartRef = useRef({ x: null, y: null });
+  const handleCarouselTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const handleCarouselTouchEnd = (e) => {
+    const start = swipeStartRef.current;
+    if (start.x === null || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    swipeStartRef.current = { x: null, y: null };
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      stepCarousel(dx < 0 ? 1 : -1);
+    }
+  };
+
   const visibleProjects =
     filter === 'All' ? ALL_PROJECTS : ALL_PROJECTS.filter((p) => p.status === filter);
 
@@ -96,6 +113,8 @@ export function HomeSections({ onBackToTop }) {
           role="region"
           aria-roledescription="carousel"
           aria-label="Shakti Corporations featured developments"
+          onTouchStart={handleCarouselTouchStart}
+          onTouchEnd={handleCarouselTouchEnd}
         >
           <div className="spotlight-stage">
             {FEATURED_SHOWCASE.map((item, idx) => {
@@ -371,7 +390,12 @@ export function HomeSections({ onBackToTop }) {
               {visibleProjects.map((p) => (
                 <div key={p.num} className="dir-row" role="row">
                   <span role="cell" className="dir-num">{p.num}</span>
-                  <strong role="cell">{p.name}</strong>
+                  <div role="cell" className="dir-name-cell">
+                    <strong>{p.name}</strong>
+                    <span className="dir-mobile-meta">
+                      {p.location} · {p.category} · {p.scale}
+                    </span>
+                  </div>
                   <span role="cell" className="dir-muted">{p.location}</span>
                   <span role="cell">{p.category}</span>
                   <span role="cell" className="dir-muted">{p.scale}</span>
