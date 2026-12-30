@@ -795,10 +795,10 @@ html.is-hero-locked body {
     }
   }
 
-  /* Soft editorial scrims: bright architecture across top, crisp text along bottom */
+  /* Soft editorial scrims: bright, tall unobstructed architecture with crisp bottom copy */
   .hero-scrim-top {
-    block-size: 16%;
-    background: linear-gradient(180deg, rgba(10, 9, 8, 0.38) 0%, transparent 100%);
+    block-size: 13%;
+    background: linear-gradient(180deg, rgba(10, 9, 8, 0.36) 0%, transparent 100%);
   }
 
   .hero-scrim-left {
@@ -806,11 +806,11 @@ html.is-hero-locked body {
   }
 
   .hero-scrim-bottom {
-    block-size: 54%;
+    block-size: 44%;
     background: linear-gradient(
       0deg,
-      rgba(10, 9, 8, 0.82) 0%,
-      rgba(10, 9, 8, 0.46) 48%,
+      rgba(10, 9, 8, 0.86) 0%,
+      rgba(10, 9, 8, 0.5) 52%,
       transparent 100%
     );
   }
@@ -818,12 +818,31 @@ html.is-hero-locked body {
   .hero-content {
     position: relative;
     z-index: 10;
-    padding: 0 1.15rem 1.25rem;
+    padding: 0 1rem 0.7rem;
   }
 
   .hero-rail {
-    background: rgba(12, 11, 10, 0.48);
+    background: rgba(12, 11, 10, 0.56);
     border-block-start-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .hero-rail-inner {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hero-rail-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-item {
+    flex: 0 0 auto;
+    min-block-size: 2.6rem;
+    padding: 0.58rem 0.85rem;
+    border-block-end: 0;
+    white-space: nowrap;
   }
 }
 
@@ -844,79 +863,92 @@ html.is-hero-locked body {
   }
 
   .hero-content {
-    padding: 0.75rem 1.1rem 0.85rem;
+    padding: 0.35rem 1rem 0.65rem;
   }
 
   .hero-meta-row {
-    gap: 0.45rem;
-    margin-block-end: 0.55rem;
+    gap: 0.4rem;
+    margin-block-end: 0.35rem;
   }
 
   .meta-divider {
-    inline-size: 1rem;
+    inline-size: 0.9rem;
   }
 
   .hero-cat {
-    font-size: 0.66rem;
-    letter-spacing: 0.14em;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+  }
+
+  .hero-status-pill {
+    padding: 0.12rem 0.5rem;
+    font-size: 0.58rem;
   }
 
   .hero-title {
-    font-size: clamp(2.15rem, 1.3rem + 4.4vw, 3rem);
+    font-size: clamp(1.95rem, 1.15rem + 4vw, 2.55rem);
     line-height: 0.98;
   }
 
   .hero-tagline {
-    margin-block-start: 0.35rem;
-    font-size: 1.12rem;
+    margin-block-start: 0.2rem;
+    font-size: 1rem;
   }
 
   .hero-desc {
-    margin-block-start: 0.6rem;
-    font-size: 0.84rem;
-    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-block-start: 0.35rem;
+    font-size: 0.78rem;
+    line-height: 1.42;
   }
 
   .hero-inline-stats {
-    gap: 0.55rem 1.1rem;
-    margin-block-start: 0.9rem;
-    padding-block-start: 0.75rem;
+    gap: 0.3rem 0.8rem;
+    margin-block-start: 0.55rem;
+    padding-block-start: 0.5rem;
   }
 
   .hero-location {
-    font-size: 0.76rem;
+    font-size: 0.72rem;
+    gap: 0.3rem;
+  }
+
+  .mini-stat {
+    gap: 0.28rem;
   }
 
   .mini-stat strong {
-    font-size: 0.88rem;
+    font-size: 0.82rem;
   }
 
   .mini-stat span {
-    font-size: 0.64rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
   }
 
   .hero-actions {
-    gap: 0.65rem 1rem;
-    margin-block-start: 1rem;
+    gap: 0.5rem 0.85rem;
+    margin-block-start: 0.65rem;
   }
 
   .btn-primary {
-    min-block-size: 2.75rem;
-    padding: 0.6rem 1.2rem;
-    font-size: 0.8rem;
+    min-block-size: 2.45rem;
+    padding: 0.48rem 1.05rem;
+    font-size: 0.76rem;
   }
 
   .scroll-cue {
-    font-size: 0.64rem;
-    letter-spacing: 0.12em;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
   }
 
   .rail-item {
     gap: 0.3rem;
-    padding: 0.62rem 0.25rem;
-    font-size: 0.66rem;
-    white-space: normal;
-    text-align: center;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.68rem;
     line-height: 1.15;
   }
 
@@ -926,11 +958,8 @@ html.is-hero-locked body {
 }
 
 @media (max-width: 380px) {
-  .hero-desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .scroll-cue {
+    display: none;
   }
 
   .rail-num {
@@ -938,7 +967,7 @@ html.is-hero-locked body {
   }
 
   .rail-item {
-    font-size: 0.64rem;
-    padding: 0.58rem 0.2rem;
+    font-size: 0.66rem;
+    padding: 0.52rem 0.7rem;
   }
 }
