@@ -1,119 +1,223 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Moon, RotateCcw, Sun } from 'lucide-react';
-import { ALL_MILESTONES, BRAND, DEVELOPMENT_TYPES } from '../data/shaktiData';
-import { HeroBackdrop } from './HeroBackdrop';
-import { HeroCanvas } from './HeroCanvas';
+import { ArrowDown, MapPin } from 'lucide-react';
+import { HERO_SLIDES } from '../data/shaktiData';
+import { HomeSections } from './HomeSections';
 import { Navbar } from './Navbar';
 import './HeroSection.css';
 
-function getStageIndex(progress) {
-  if (progress < 0.2) return 0;
-  if (progress < 0.48) return 1;
-  if (progress < 0.8) return 2;
-  return 3;
-}
-
-const STAGE_TARGETS = [0, 0.34, 0.68, 1.0];
+const LAST_SLIDE_IDX = HERO_SLIDES.length - 1; // 5 (Axiaa Avenue)
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+}
+
 export function HeroSection() {
-  const sceneRef = useRef(null);
-  const progressRef = useRef(0);
-  const unlockedRef = useRef(false);
+  const targetDepthRef = useRef(0);
+  const visualDepthRef = useRef(0);
+  const rafRef = useRef(0);
   const touchYRef = useRef(null);
-  const stageAnimRef = useRef(0);
+  const unlockedRef = useRef(false);
+  const pauseTimerRef = useRef(0);
+  const isTransitioningRef = useRef(false);
+  const wheelAccumRef = useRef(0);
+  const pointerRef = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const photoRefs = useRef([]);
+  const copyRef = useRef(null);
+  const barRef = useRef(null);
+  const activeIdxRef = useRef(0);
 
-  const [theme, setTheme] = useState('light');
-  const [devType, setDevType] = useState('apartments');
-  const [progress, setProgress] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [navLight, setNavLight] = useState(false);
 
-  const activeType = DEVELOPMENT_TYPES.find((d) => d.id === devType) || DEVELOPMENT_TYPES[0];
-  const stageIdx = getStageIndex(progress);
-  const activeStage = activeType.stages[stageIdx];
+  const slide = HERO_SLIDES[activeIndex];
+  const isLastSlide = activeIndex === LAST_SLIDE_IDX;
 
-  const applyProgress = useCallback((nextVal) => {
-    const val = clamp(nextVal, 0, 1);
-    progressRef.current = val;
-    setProgress(val);
-    sceneRef.current?.setProgress(val);
-
-    if (val >= 0.999) {
-      if (!unlockedRef.current) {
-        unlockedRef.current = true;
-        setIsUnlocked(true);
-      }
-    } else if (unlockedRef.current && window.scrollY <= 4) {
-      unlockedRef.current = false;
-      setIsUnlocked(false);
-    }
+  const setDocumentLock = useCallback((locked) => {
+    const val = locked ? 'hidden' : '';
+    document.documentElement.style.overflowY = val;
+    document.body.style.overflowY = val;
   }, []);
 
-  const animateToProgress = useCallback(
-    (goal) => {
-      cancelAnimationFrame(stageAnimRef.current);
-      const start = progressRef.current;
-      const target = clamp(goal, 0, 1);
-      const dist = Math.abs(target - start);
-      if (dist < 0.002) {
-        applyProgress(target);
-        return;
-      }
-      const duration = Math.max(280, dist * 850);
-      const t0 = performance.now();
+  // Scroll straight into a target section with ZERO blank white flash!
+  const enterContent = useCallback(
+    (sectionId = 'vision') => {
+      window.clearTimeout(pauseTimerRef.current);
+      targetDepthRef.current = LAST_SLIDE_IDX;
+      unlockedRef.current = true;
+      isTransitioningRef.current = false;
+      setIsUnlocked(true);
+      setDocumentLock(false);
 
-      const tick = (now) => {
-        const t = Math.min((now - t0) / duration, 1);
-        const eased = 1 - Math.pow(1 - t, 3);
-        applyProgress(start + (target - start) * eased);
-        if (t < 1) {
-          stageAnimRef.current = requestAnimationFrame(tick);
-        }
-      };
-      stageAnimRef.current = requestAnimationFrame(tick);
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     },
-    [applyProgress]
+    [setDocumentLock]
   );
 
-  // Switch between Apartments / Resort / Row Houses / Commercial Hub
-  const handleSelectType = useCallback(
-    (typeId) => {
-      if (typeId === devType && progressRef.current < 0.02) return;
-      cancelAnimationFrame(stageAnimRef.current);
-      setDevType(typeId);
-      sceneRef.current?.setType(typeId);
-      sceneRef.current?.resetView();
+  const flyToDepth = useCallback(
+    (nextDepth, immediate = false) => {
+      const clamped = clamp(nextDepth, 0, LAST_SLIDE_IDX);
+      if (clamped === targetDepthRef.current && !immediate) return;
+      targetDepthRef.current = clamped;
+      wheelAccumRef.current = 0;
+      window.clearTimeout(pauseTimerRef.current);
+
       unlockedRef.current = false;
       setIsUnlocked(false);
-      applyProgress(0);
-      if (window.scrollY > 4) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      setDocumentLock(true);
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      if (!immediate) {
+        isTransitioningRef.current = true;
+        pauseTimerRef.current = window.setTimeout(() => {
+          isTransitioningRef.current = false;
+          wheelAccumRef.current = 0;
+        }, 1450);
+      } else {
+        isTransitioningRef.current = false;
       }
     },
-    [devType, applyProgress]
+    [setDocumentLock]
   );
 
+  // Continuous 60fps GPU-composited "Moving Inside Images" depth tunnel
   useEffect(() => {
-    const shouldLock = () => window.scrollY <= 4 && !unlockedRef.current;
+    let lastT = performance.now();
+
+    const frame = (now) => {
+      rafRef.current = requestAnimationFrame(frame);
+      const dt = Math.min((now - lastT) / 1000, 0.05);
+      lastT = now;
+
+      const dLerp = Math.min(1, dt * 3.8);
+      visualDepthRef.current += (targetDepthRef.current - visualDepthRef.current) * dLerp;
+      const d = visualDepthRef.current;
+
+      const p = pointerRef.current;
+      p.x += (p.tx - p.x) * Math.min(1, dt * 4);
+      p.y += (p.ty - p.y) * Math.min(1, dt * 4);
+
+      const nearest = clamp(Math.round(d), 0, LAST_SLIDE_IDX);
+      if (nearest !== activeIdxRef.current) {
+        activeIdxRef.current = nearest;
+        setActiveIndex(nearest);
+      }
+
+      HERO_SLIDES.forEach((_, idx) => {
+        const el = photoRefs.current[idx];
+        if (!el) return;
+
+        const rel = idx - d;
+        if (rel < -1.15 || rel > 1.15) {
+          el.style.opacity = '0';
+          el.style.visibility = 'hidden';
+          return;
+        }
+        el.style.visibility = 'visible';
+
+        let scale;
+        let opacity;
+        let blur;
+        let zIndex;
+
+        if (rel >= 0) {
+          const t = 1 - clamp(rel, 0, 1);
+          const eased = easeOutCubic(t);
+          scale = 0.72 + eased * 0.28;
+          opacity = clamp(Math.pow(t, 1.35), 0, 1);
+          blur = (1 - eased) * 10;
+          zIndex = 2;
+        } else {
+          const t = clamp(-rel, 0, 1);
+          scale = 1 + Math.pow(t, 1.3) * 1.45;
+          opacity = clamp(1 - Math.pow(t, 1.55), 0, 1);
+          blur = t * 14;
+          zIndex = 3;
+        }
+
+        const px = p.x * -16 * (1 - Math.min(Math.abs(rel), 1));
+        const py = p.y * -10 * (1 - Math.min(Math.abs(rel), 1));
+
+        el.style.zIndex = String(zIndex);
+        el.style.opacity = opacity.toFixed(4);
+        el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        el.style.filter = blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : 'none';
+      });
+
+      if (barRef.current) {
+        const ratio = clamp((d + 1) / HERO_SLIDES.length, 0.04, 1);
+        barRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+
+      if (copyRef.current) {
+        const distFromSnap = Math.abs(d - nearest);
+        const copyAlpha = clamp(1 - distFromSnap * 1.85, 0, 1);
+        const copyScale = 1 + distFromSnap * 0.08;
+        copyRef.current.style.opacity = copyAlpha.toFixed(3);
+        copyRef.current.style.transform = `translate3d(0, ${(distFromSnap * -18).toFixed(1)}px, 0) scale(${copyScale.toFixed(3)})`;
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  // Switch Navbar smoothly to frosted light-ivory bar when scrolled past hero
+  useEffect(() => {
+    const onScroll = () => {
+      setNavLight(window.scrollY > window.innerHeight * 0.55);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Scroll-lock driving deliberate depth flights -> instant seamless slide into Who We Are
+  useEffect(() => {
+    setDocumentLock(true);
 
     const onWheel = (e) => {
-      if (window.scrollY > 4) return;
       const dy = e.deltaY;
-      if (Math.abs(dy) < 0.5) return;
+      if (Math.abs(dy) < 1) return;
 
-      if (dy > 0 && progressRef.current >= 0.999) {
-        unlockedRef.current = true;
-        setIsUnlocked(true);
+      // Below hero: free native scrolling everywhere; pulling up at very top returns cleanly to Axiaa Avenue
+      if (unlockedRef.current) {
+        if (window.scrollY <= 4 && dy < 0) {
+          e.preventDefault();
+          flyToDepth(LAST_SLIDE_IDX);
+        }
         return;
       }
-      if (dy < 0 && progressRef.current <= 0.001) return;
+
+      if (dy < 0 && targetDepthRef.current <= 0.005) {
+        e.preventDefault();
+        return;
+      }
 
       e.preventDefault();
-      cancelAnimationFrame(stageAnimRef.current);
-      applyProgress(progressRef.current + clamp(dy, -160, 160) * 0.00072);
+      if (isTransitioningRef.current) {
+        wheelAccumRef.current = 0;
+        return;
+      }
+
+      wheelAccumRef.current += dy;
+      if (Math.abs(wheelAccumRef.current) >= 48) {
+        const dir = wheelAccumRef.current > 0 ? 1 : -1;
+        if (dir > 0 && targetDepthRef.current >= LAST_SLIDE_IDX) {
+          enterContent('vision');
+        } else {
+          flyToDepth(targetDepthRef.current + dir);
+        }
+      }
     };
 
     const onTouchStart = (e) => {
@@ -122,38 +226,65 @@ export function HeroSection() {
     };
 
     const onTouchMove = (e) => {
-      if (window.scrollY > 4 || touchYRef.current === null) return;
-      const y = e.touches[0].clientY;
-      const dy = touchYRef.current - y;
-      touchYRef.current = y;
-      if (Math.abs(dy) < 0.5) return;
+      if (touchYRef.current === null) return;
+      const dy = touchYRef.current - e.touches[0].clientY;
+      if (Math.abs(dy) < 8) return;
 
-      if (dy > 0 && progressRef.current >= 0.999) {
-        unlockedRef.current = true;
-        setIsUnlocked(true);
+      if (unlockedRef.current) {
+        if (window.scrollY <= 4 && dy < -34) {
+          e.preventDefault();
+          touchYRef.current = e.touches[0].clientY;
+          flyToDepth(LAST_SLIDE_IDX);
+        }
         return;
       }
-      if (dy < 0 && progressRef.current <= 0.001) return;
+
+      if (dy < 0 && targetDepthRef.current <= 0.005) {
+        e.preventDefault();
+        return;
+      }
 
       e.preventDefault();
-      cancelAnimationFrame(stageAnimRef.current);
-      applyProgress(progressRef.current + clamp(dy, -120, 120) * 0.0022);
+      if (isTransitioningRef.current) return;
+      if (Math.abs(dy) >= 38) {
+        touchYRef.current = e.touches[0].clientY;
+        if (dy > 0 && targetDepthRef.current >= LAST_SLIDE_IDX) {
+          enterContent('vision');
+        } else {
+          flyToDepth(targetDepthRef.current + (dy > 0 ? 1 : -1));
+        }
+      }
     };
 
     const onTouchEnd = () => {
       touchYRef.current = null;
     };
 
+    const onPointerMove = (e) => {
+      pointerRef.current.tx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+      pointerRef.current.ty = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+    };
+
     const onKeyDown = (e) => {
-      if (!shouldLock()) return;
+      if (unlockedRef.current) {
+        if (window.scrollY <= 4 && ['ArrowUp', 'PageUp'].includes(e.key)) {
+          e.preventDefault();
+          flyToDepth(LAST_SLIDE_IDX);
+        }
+        return;
+      }
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
-        if (progressRef.current >= 0.999) return;
         e.preventDefault();
-        animateToProgress(progressRef.current + (e.key === 'ArrowDown' ? 0.14 : 0.28));
+        if (isTransitioningRef.current) return;
+        if (targetDepthRef.current >= LAST_SLIDE_IDX) enterContent('vision');
+        else flyToDepth(targetDepthRef.current + 1);
       } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
-        if (progressRef.current <= 0.001) return;
+        if (targetDepthRef.current <= 0.005) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
-        animateToProgress(progressRef.current - (e.key === 'ArrowUp' ? 0.14 : 0.28));
+        if (!isTransitioningRef.current) flyToDepth(targetDepthRef.current - 1);
       }
     };
 
@@ -162,8 +293,8 @@ export function HeroSection() {
       if (!anchor) return;
       const hash = anchor.getAttribute('href');
       if (hash && hash !== '#hero') {
-        cancelAnimationFrame(stageAnimRef.current);
-        applyProgress(1);
+        e.preventDefault();
+        enterContent(hash.slice(1));
       }
     };
 
@@ -171,189 +302,143 @@ export function HeroSection() {
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('click', onNavClick);
 
     return () => {
-      cancelAnimationFrame(stageAnimRef.current);
+      window.clearTimeout(pauseTimerRef.current);
+      setDocumentLock(false);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('click', onNavClick);
     };
-  }, [applyProgress, animateToProgress]);
+  }, [enterContent, flyToDepth, setDocumentLock]);
 
-  const handleReset = useCallback(() => {
-    sceneRef.current?.resetView();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    animateToProgress(0);
-  }, [animateToProgress]);
+  const handleReset = useCallback((e) => {
+    e?.preventDefault?.();
+    flyToDepth(0);
+  }, [flyToDepth]);
 
-  const handleNextAction = () => {
-    if (stageIdx < 3) {
-      animateToProgress(STAGE_TARGETS[stageIdx + 1]);
-    } else {
-      unlockedRef.current = true;
-      setIsUnlocked(true);
-      document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth' });
-    }
+  const handlePrimaryAction = () => {
+    if (isLastSlide) enterContent('vision');
+    else flyToDepth(activeIndex + 1);
   };
 
-  const pct = Math.round(progress * 100);
-
   return (
-    <div className="shakti-shell" data-theme={theme}>
-      <Navbar onReset={handleReset} />
+    <div className="shakti-shell">
+      <Navbar onReset={handleReset} onLight={navLight} />
 
       <main>
-        {/* ================= STRAIGHT-ON 3D SCROLL HERO (4 TYPES) ================= */}
+        {/* ================= FULL-BLEED HD DEPTH-TUNNEL HERO ================= */}
         <section
           id="hero"
-          className={`hero-stage-locked${isUnlocked ? ' is-unlocked' : ''}`}
-          aria-label="Scroll-locked 3D construction showcase"
+          className={`photo-hero${isUnlocked ? ' is-unlocked' : ''}`}
+          aria-label="Shakti Corporations Flagship Projects Showcase"
         >
-          <HeroBackdrop image={activeType.image} alt={activeType.alt} progress={progress} />
-
-          <div className="hero-canvas-wrap">
-            <HeroCanvas theme={theme} type={devType} progress={progress} sceneRef={sceneRef} />
+          <div className="photo-stack">
+            {HERO_SLIDES.map((item, idx) => (
+              <img
+                key={item.id}
+                ref={(el) => {
+                  photoRefs.current[idx] = el;
+                }}
+                src={item.image}
+                alt={item.alt}
+                loading={idx < 3 ? 'eager' : 'lazy'}
+                decoding="async"
+                className="hero-photo-tunnel"
+                aria-hidden={idx !== activeIndex}
+              />
+            ))}
           </div>
 
-          <div className="scroll-progress-rail" aria-hidden="true">
-            <div
-              className="scroll-progress-fill"
-              style={{ transform: `scaleY(${Math.max(0.02, progress)})` }}
-            />
+          <div className="hero-scrim-left" aria-hidden="true" />
+          <div className="hero-scrim-bottom" aria-hidden="true" />
+          <div className="hero-scrim-top" aria-hidden="true" />
+
+          <div className="slide-dots" role="tablist" aria-label="Project slides">
+            {HERO_SLIDES.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={idx === activeIndex}
+                aria-label={`Fly to ${item.title}`}
+                className={`slide-dot${idx === activeIndex ? ' is-active' : ''}`}
+                onClick={() => flyToDepth(idx)}
+              />
+            ))}
           </div>
 
-          <div className="hero-inner">
-            <div className="hero-copy" aria-live="polite">
-              <p className="hero-eyebrow">
-                <span>{activeStage.eyebrow}</span>
-                <span className="dot" aria-hidden="true" />
-                <span>{pct}%</span>
+          <div className="hero-content">
+            <div ref={copyRef} className="hero-copy" aria-live="polite">
+              <div className="hero-meta-row">
+                <span className="hero-num">{slide.num}</span>
+                <span className="meta-divider" aria-hidden="true" />
+                <span className="hero-cat">{slide.category}</span>
+                <span className="hero-status-pill">{slide.status}</span>
+              </div>
+
+              <h1 className="hero-title">{slide.title}</h1>
+              <p className="hero-tagline">
+                <em>{slide.headline}</em>
               </p>
+              <p className="hero-desc">{slide.description}</p>
 
-              <h1 className="hero-title" key={`${devType}-${stageIdx}`}>
-                {activeStage.title} <em>{activeStage.accent}</em>
-              </h1>
-
-              <p className="hero-desc">{activeStage.copy}</p>
+              <div className="hero-inline-stats">
+                <span className="hero-location">
+                  <MapPin size={14} aria-hidden="true" />
+                  <span>{slide.location}</span>
+                </span>
+                {slide.stats.map((st) => (
+                  <div key={st.label} className="mini-stat">
+                    <strong>{st.value}</strong>
+                    <span>{st.label}</span>
+                  </div>
+                ))}
+              </div>
 
               <div className="hero-actions">
-                <button type="button" className="btn-cta" onClick={handleNextAction}>
-                  <span>{isUnlocked ? 'Continue to Milestones' : 'Build Next Stage'}</span>
-                  {isUnlocked ? (
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  ) : (
-                    <ArrowDown size={14} aria-hidden="true" />
-                  )}
+                <button type="button" className="btn-primary" onClick={handlePrimaryAction}>
+                  <span>{isLastSlide ? 'Explore Shakti' : 'Step Inside Next'}</span>
+                  <ArrowDown size={15} aria-hidden="true" />
                 </button>
-
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-                  aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} studio theme`}
-                >
-                  {theme === 'light' ? (
-                    <Moon size={13} aria-hidden="true" />
-                  ) : (
-                    <Sun size={13} aria-hidden="true" />
-                  )}
-                  <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
-                </button>
+                <span className="scroll-cue">
+                  {isLastSlide ? 'Scroll down to continue' : 'Scroll to move inside'}
+                </span>
               </div>
-
-              <p className="scroll-hint">
-                {isUnlocked
-                  ? 'Complete — scroll down to continue'
-                  : 'Scroll to build · Pick a type below · Drag to rotate'}
-              </p>
             </div>
           </div>
 
-          {/* Bottom 4-Type Selector Rail */}
           <div className="hero-rail">
+            <div ref={barRef} className="rail-progress-bar" />
             <div className="hero-rail-inner">
-              <div className="pillar-tabs" role="tablist" aria-label="Select development type">
-                {DEVELOPMENT_TYPES.map((item) => {
-                  const selected = item.id === devType;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      className={`pillar-tab${selected ? ' is-selected' : ''}`}
-                      onClick={() => handleSelectType(item.id)}
-                    >
-                      <span className="tab-num">{item.num}</span>
-                      <span className="tab-label">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="rail-right">
-                <div className="project-peek" aria-live="polite">
-                  <img src={activeType.image} alt={activeType.alt} className="peek-thumb" />
-                  <div className="peek-meta">
-                    <span className="peek-title">{activeType.project}</span>
-                    <span className="peek-sub">{activeType.detail}</span>
-                  </div>
-                  <span className="peek-year">{activeType.status}</span>
-                </div>
-
-                <button
-                  type="button"
-                  className="mini-btn"
-                  onClick={handleReset}
-                  aria-label="Reset camera and return to rough land"
-                  title="Reset view"
-                >
-                  <RotateCcw size={12} aria-hidden="true" />
-                </button>
-              </div>
+              {HERO_SLIDES.map((item, idx) => {
+                const selected = idx === activeIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`rail-item${selected ? ' is-selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => flyToDepth(idx)}
+                  >
+                    <span className="rail-num">{item.num}</span>
+                    <span className="rail-label">{item.shortLabel}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* ================= VERIFIED MILESTONES ================= */}
-        <section id="milestones" className="milestones-section" aria-label="Company Milestones">
-          <div className="section-inner">
-            <div id="vision" className="section-head">
-              <p className="section-eyebrow">Understanding Land · Creating Possibilities</p>
-              <h2 className="section-title">
-                Building trust across <em>South Gujarat</em> since 2007.
-              </h2>
-              <p className="section-copy">
-                Evolving from Brahmani Corporation into Shakti Corporations under Chairman{' '}
-                <strong>{BRAND.chairman}</strong> and Director <strong>{BRAND.director}</strong>.
-              </p>
-            </div>
-
-            <div className="stats-grid">
-              {ALL_MILESTONES.map((m) => (
-                <div key={m.label} className="stat-item">
-                  <span className="stat-value">{m.value}</span>
-                  <span className="stat-label">{m.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <footer id="contact" className="site-footer">
-              <span>
-                <strong>Shakti Corporations</strong> — {BRAND.address}
-              </span>
-              <div className="footer-links">
-                <a href={`tel:${BRAND.phone.replace(/\s+/g, '')}`}>{BRAND.phone}</a>
-                <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
-              </div>
-            </footer>
-          </div>
-        </section>
+        {/* ================= COMPLETE HOMEPAGE SECTIONS + FOOTER ================= */}
+        <HomeSections onBackToTop={handleReset} />
       </main>
     </div>
   );

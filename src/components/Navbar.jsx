@@ -4,13 +4,14 @@ import { BRAND } from '../data/shaktiData';
 import { ShaktiMark } from './ShaktiLogo';
 
 const LINKS = [
-  { id: 'hero', label: 'Overview', href: '#hero' },
-  { id: 'vision', label: 'Vision', href: '#vision' },
+  { id: 'hero', label: 'Showcase', href: '#hero' },
+  { id: 'vision', label: 'About', href: '#vision' },
   { id: 'milestones', label: 'Milestones', href: '#milestones' },
+  { id: 'projects', label: 'Projects', href: '#projects' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 
-export function Navbar({ onReset }) {
+export function Navbar({ onReset, onLight = false }) {
   const headerRef = useRef(null);
   const menuRef = useRef(null);
   const [isWide, setIsWide] = useState(true);
@@ -19,7 +20,7 @@ export function Navbar({ onReset }) {
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
-    const measure = () => setIsWide(el.clientWidth >= 700);
+    const measure = () => setIsWide(el.clientWidth >= 780);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -44,10 +45,13 @@ export function Navbar({ onReset }) {
   const open = !isWide && menuOpen;
 
   return (
-    <header ref={headerRef} className={`site-header${isWide ? ' is-wide' : ''}`}>
+    <header
+      ref={headerRef}
+      className={`site-header${isWide ? ' is-wide' : ''}${onLight ? ' on-light' : ''}`}
+    >
       <div className="header-inner">
         <a href="#hero" className="brand-link" onClick={onReset}>
-          <ShaktiMark size={22} className="brand-mark" />
+          <ShaktiMark size={24} className="brand-mark" />
           <span className="brand-wordmark">
             <span className="brand-name">{BRAND.name}</span>
             <span className="brand-sub">{BRAND.subName}</span>
@@ -72,7 +76,7 @@ export function Navbar({ onReset }) {
               <li key={link.id}>
                 <a
                   href={link.href}
-                  aria-current={link.id === 'hero' ? 'page' : undefined}
+                  aria-current={link.id === 'hero' && !onLight ? 'page' : undefined}
                   onClick={() => {
                     if (!isWide && menuRef.current?.matches?.(':popover-open')) {
                       menuRef.current.hidePopover?.();
