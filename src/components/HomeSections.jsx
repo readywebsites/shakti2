@@ -120,7 +120,7 @@ export function HomeSections({ onBackToTop }) {
                   style={{
                     '--spot-offset': offset,
                     '--spot-sign': offset === 0 ? 0 : offset > 0 ? 1 : -1,
-                    opacity: !visible ? 0 : isCenter ? 1 : absOff === 1 ? 0.84 : 0.62,
+                    opacity: !visible ? 0 : isCenter ? 1 : absOff === 1 ? 0.72 : 0.42,
                     zIndex: 10 - absOff,
                     pointerEvents: visible ? 'auto' : 'none',
                   }}

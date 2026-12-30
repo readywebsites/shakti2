@@ -138,7 +138,7 @@
   color: rgba(21, 19, 17, 0.56);
 }
 
-/* Centered Spotlight Coverflow Carousel: center elevated, ±1 full, ±2 half-clipped */
+/* Centered Spotlight Coverflow Carousel: large hero card, sides peeking partially */
 .spotlight-carousel {
   margin-block-start: clamp(2.75rem, 5vw, 4rem);
   inline-size: 100%;
@@ -146,12 +146,12 @@
 }
 
 .spotlight-stage {
-  --spot-w: clamp(14rem, 24.5vw, 28rem);
-  --spot-gap-1: 102%;
-  --spot-gap-2: 200%;
+  --spot-w: clamp(17rem, 44vw, 36rem);
+  --spot-gap-1: 98%;
+  --spot-gap-2: 196%;
   position: relative;
   inline-size: 100%;
-  block-size: calc(var(--spot-w) * 0.82 + 2.5rem);
+  block-size: clamp(16rem, 34vw, 27rem);
   overflow: hidden;
 }
 
@@ -160,15 +160,15 @@
   inset-block-start: 50%;
   inset-inline-start: 50%;
   inline-size: var(--spot-w);
-  aspect-ratio: 11 / 9;
+  aspect-ratio: 16 / 10;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
   transform-origin: center center;
-  transform: translate(-50%, -50%) translateX(calc(var(--spot-offset, 0) * 102%)) scale(0.88);
+  transform: translate(-50%, -50%) translateX(calc(var(--spot-offset, 0) * 98%)) scale(0.86);
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.55s ease;
+    opacity 0.6s ease;
 }
 
 .spotlight-card[data-offset="0"] {
@@ -177,28 +177,16 @@
 
 .spotlight-card[data-offset="1"],
 .spotlight-card[data-offset="-1"] {
-  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * var(--spot-gap-1))) scale(0.88);
+  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * var(--spot-gap-1))) scale(0.86);
 }
 
 .spotlight-card[data-offset="2"],
 .spotlight-card[data-offset="-2"] {
-  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * var(--spot-gap-2))) scale(0.88);
+  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * var(--spot-gap-2))) scale(0.74);
 }
 
 .spotlight-card[data-offset="hidden"] {
-  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * 285%)) scale(0.8);
-}
-
-/* Inset dark stacked base lip under the active center card */
-.spotlight-card.is-center::after {
-  content: "";
-  position: absolute;
-  inset-block-end: -0.45rem;
-  inset-inline: 1.5rem;
-  block-size: 0.9rem;
-  border-radius: 0 0 0.75rem 0.75rem;
-  background: #151311;
-  z-index: -1;
+  transform: translate(-50%, -50%) translateX(calc(var(--spot-sign, 1) * 280%)) scale(0.7);
 }
 
 .spotlight-media {
@@ -206,20 +194,10 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  border: 1.5px solid rgba(21, 19, 17, 0.2);
+  border: 0;
   border-radius: 1.15rem;
   overflow: hidden;
   background: #1a1816;
-  transition: box-shadow 0.6s ease, border-color 0.4s ease;
-}
-
-.spotlight-card.is-center .spotlight-media {
-  border-color: rgba(21, 19, 17, 0.42);
-  box-shadow: 0 22px 44px -18px rgba(17, 16, 14, 0.34);
-}
-
-.spotlight-card:hover:not(.is-center) .spotlight-media {
-  border-color: rgba(21, 19, 17, 0.38);
 }
 
 .spotlight-card img {
