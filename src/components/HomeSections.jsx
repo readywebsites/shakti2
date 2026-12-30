@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { ArrowUpRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Mail,
+  MapPin,
+  Pause,
+  Play,
+  Phone,
+} from 'lucide-react';
 import {
   ALL_MILESTONES,
   ALL_PROJECTS,
@@ -21,6 +31,27 @@ export function HomeSections({ onBackToTop }) {
   const [formData, setFormData] = useState({ name: '', phone: '', interest: 'Residential', message: '' });
   const [submitted, setSubmitted] = useState(false);
 
+  // Moving carousel state for the Who We Are section
+  const [carouselIdx, setCarouselIdx] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (carouselPaused) return;
+    const id = window.setInterval(() => {
+      setCarouselIdx((prev) => (prev + 1) % FEATURED_SHOWCASE.length);
+    }, 3600);
+    return () => window.clearInterval(id);
+  }, [carouselPaused]);
+
+  const activeSlide = FEATURED_SHOWCASE[carouselIdx];
+  const stepCarousel = (dir) => {
+    setCarouselIdx((prev) => (prev + dir + FEATURED_SHOWCASE.length) % FEATURED_SHOWCASE.length);
+  };
+
   const visibleProjects =
     filter === 'All' ? ALL_PROJECTS : ALL_PROJECTS.filter((p) => p.status === filter);
 
@@ -35,9 +66,9 @@ export function HomeSections({ onBackToTop }) {
 
   return (
     <div className="home-sections">
-      {/* ================= 01: WHO WE ARE ================= */}
-      <section id="vision" className="sec sec-ivory">
-        <div className="sec-inner who-grid">
+      {/* ================= 01: WHO WE ARE + MODERN SPOTLIGHT CAROUSEL ================= */}
+      <section id="vision" className="sec sec-ivory who-section">
+        <div className="sec-inner who-text-wrap">
           <div className="who-copy">
             <p className="sec-eyebrow">01 — Who We Are</p>
             <h2 className="sec-title">
@@ -48,24 +79,122 @@ export function HomeSections({ onBackToTop }) {
               identifying opportunities, developing thoughtfully planned spaces, and creating
               lasting value across diverse segments of the real estate industry.
             </p>
-
-            <blockquote className="chairman-quote">
-              <p>{BRAND.chairmanQuote}</p>
-              <footer>
-                <strong>{BRAND.chairman}</strong>
-                <span>Chairman, Shakti Corporations</span>
-              </footer>
-            </blockquote>
           </div>
 
-          <figure className="who-media">
-            <img
-              src="/projects/shree-palace-hd.jpg"
-              alt="Shree Palace residential landmark at sunset in Katargam, Surat"
-              loading="lazy"
-            />
-            <figcaption>Shree Palace · Katargam, Surat · 3,00,000 sq. ft.</figcaption>
-          </figure>
+          <blockquote className="chairman-quote">
+            <p>{BRAND.chairmanQuote}</p>
+            <footer>
+              <strong>{BRAND.chairman}</strong>
+              <span>Chairman, Shakti Corporations</span>
+            </footer>
+          </blockquote>
+        </div>
+
+        {/* Full-bleed modern spotlight carousel (center elevated, sides peeking half!) */}
+        <div
+          className="spotlight-carousel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Shakti Corporations featured developments"
+        >
+          <div className="spotlight-stage">
+            {FEATURED_SHOWCASE.map((item, idx) => {
+              const total = FEATURED_SHOWCASE.length;
+              // Shortest circular offset so cards wrap seamlessly left & right
+              let offset = idx - carouselIdx;
+              if (offset > total / 2) offset -= total;
+              if (offset < -total / 2) offset += total;
+              const absOff = Math.abs(offset);
+              const isCenter = offset === 0;
+              const visible = absOff <= 2;
+
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => setCarouselIdx(idx)}
+                  aria-label={`Focus ${item.name}`}
+                  aria-current={isCenter ? 'true' : undefined}
+                  className={`spotlight-card${isCenter ? ' is-center' : ''}`}
+                  data-offset={Math.abs(offset) <= 2 ? offset : 'hidden'}
+                  style={{
+                    '--spot-offset': offset,
+                    '--spot-sign': offset === 0 ? 0 : offset > 0 ? 1 : -1,
+                    opacity: !visible ? 0 : isCenter ? 1 : absOff === 1 ? 0.84 : 0.62,
+                    zIndex: 10 - absOff,
+                    pointerEvents: visible ? 'auto' : 'none',
+                  }}
+                >
+                  <span className="spotlight-media">
+                    <img
+                      src={item.image}
+                      alt={`${item.name} — ${item.location}`}
+                      loading="lazy"
+                    />
+                    {isCenter && (
+                      <span className="spotlight-caption">
+                        <strong>{item.name}</strong>
+                        <span>
+                          {item.location} · {item.metric}
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="spotlight-controls">
+            <button
+              type="button"
+              className="spot-arrow"
+              onClick={() => stepCarousel(-1)}
+              aria-label="Previous slide"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+
+            <div className="spot-dots" role="tablist" aria-label="Choose featured project">
+              {FEATURED_SHOWCASE.map((item, idx) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === carouselIdx}
+                  aria-label={`Show ${item.name}`}
+                  className={`spot-dot${idx === carouselIdx ? ' is-active' : ''}`}
+                  onClick={() => setCarouselIdx(idx)}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="spot-arrow"
+              onClick={() => stepCarousel(1)}
+              aria-label="Next slide"
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              className="spot-arrow spot-pause"
+              onClick={() => setCarouselPaused((p) => !p)}
+              aria-label={carouselPaused ? 'Play carousel' : 'Pause carousel'}
+              title={carouselPaused ? 'Play' : 'Pause'}
+            >
+              {carouselPaused ? (
+                <Play size={13} aria-hidden="true" />
+              ) : (
+                <Pause size={13} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          <span className="sr-only" aria-live="polite">
+            Showing {activeSlide.name}, {activeSlide.location}
+          </span>
         </div>
       </section>
 
