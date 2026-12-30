@@ -1,0 +1,71 @@
+:root {
+  --crimson: #d62424;
+  --crimson-deep: #b21c1c;
+  --bronze: #a0764a;
+  --bg: #f5f3ee;
+  --bg-elevated: rgba(245, 243, 238, 0.78);
+  --ink: #141312;
+  --ink-2: rgba(20, 19, 18, 0.68);
+  --ink-3: rgba(20, 19, 18, 0.44);
+  --hairline: rgba(20, 19, 18, 0.1);
+  --surface: rgba(255, 255, 255, 0.62);
+
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  color-scheme: light;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[data-theme='dark'] {
+  --bg: #0f0f0e;
+  --bg-elevated: rgba(15, 15, 14, 0.78);
+  --ink: #f2efe9;
+  --ink-2: rgba(242, 239, 233, 0.68);
+  --ink-3: rgba(242, 239, 233, 0.42);
+  --hairline: rgba(242, 239, 233, 0.12);
+  --surface: rgba(24, 24, 22, 0.65);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow-x: hidden;
+  transition: background-color 0.55s ease, color 0.4s ease;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

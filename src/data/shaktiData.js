@@ -1,0 +1,170 @@
+export const BRAND = {
+  name: 'SHAKTI',
+  subName: 'CORPORATIONS',
+  since: '2007',
+  region: 'Surat, Gujarat',
+  tagline: 'We Make Land Matter.',
+  description:
+    'Select a development type below and scroll to watch rough land transform realistically into a Shakti landmark.',
+  chairman: 'Bipinbhai L. Gadhiya',
+  director: 'Arunbhai L. Gadhiya',
+  phone: '74349 10000',
+  email: 'info@shaktigroups.net',
+  address: 'Block No. 215, NH-8, Opp. DGVCL, Moje Palsana, Choryasi, Surat, 394315.',
+};
+
+export const ALL_MILESTONES = [
+  { value: '15+', label: 'Projects Delivered' },
+  { value: '12+', label: 'Ongoing Projects' },
+  { value: '1.52M+', label: 'Sq. Ft. Developed' },
+  { value: '1.65M+', label: 'Sq. Ft. Under Dev.' },
+  { value: '1,500+', label: 'Plots Sold' },
+  { value: '1,300+', label: 'Plots Available' },
+];
+
+export const DEVELOPMENT_TYPES = [
+  {
+    id: 'apartments',
+    num: '01',
+    label: 'Apartments',
+    project: 'Al-Noor Residency',
+    detail: '324 Units · 5,00,000 sq. ft. · Rander, Surat',
+    status: '2007',
+    image: '/projects/al-noor.jpg',
+    alt: 'Al-Noor Residency gated residential towers in Rander, Surat',
+    stages: [
+      {
+        eyebrow: '01 — Rough Land',
+        title: 'We Make',
+        accent: 'Land Matter.',
+        copy: 'Our first residential milestone — untouched land surveyed for a 5-tower gated community in Rander, Surat.',
+      },
+      {
+        eyebrow: '02 — Campus & Footings',
+        title: 'Planned As',
+        accent: 'One Community.',
+        copy: 'Internal driveways, footings, rebar pads, and the climbing tower crane prepare the full campus.',
+      },
+      {
+        eyebrow: '03 — Rising Towers',
+        title: 'Five Towers',
+        accent: 'In Rhythm.',
+        copy: 'Off-white and warm terracotta-rust residential blocks rise around manicured central courtyard gardens.',
+      },
+      {
+        eyebrow: '04 — Completed Campus',
+        title: 'Al-Noor',
+        accent: 'Residency.',
+        copy: '324 homes behind the iconic gated entrance arch, lush cypress avenues, and calm internal gardens.',
+      },
+    ],
+  },
+  {
+    id: 'resort',
+    num: '02',
+    label: 'Resort',
+    project: 'Lacasa Club & Resort',
+    detail: '16 Acres · 150 Rooms · Palsana',
+    status: '2020',
+    image: '/projects/lacasa-resort.jpg',
+    alt: 'Lacasa Club & Resort swimming pool and gabled clubhouse',
+    stages: [
+      {
+        eyebrow: '01 — Rough Land',
+        title: 'Shaping Calm',
+        accent: 'From Earth.',
+        copy: 'Open 16-acre estate parcel prepared for a tranquil hospitality sanctuary near Surat.',
+      },
+      {
+        eyebrow: '02 — Basin & Deck',
+        title: 'Carving The',
+        accent: 'Courtyard.',
+        copy: 'The swimming pool basin is excavated and cast while the timber terrace and clubhouse plinth rise.',
+      },
+      {
+        eyebrow: '03 — Pavilion Build',
+        title: 'Warm Timber',
+        accent: '& Stone.',
+        copy: 'Clubhouse walls, wide glazing bays, colonnade posts, and pitched terracotta gables take shape.',
+      },
+      {
+        eyebrow: '04 — Completed Resort',
+        title: 'Lacasa Club',
+        accent: '& Resort.',
+        copy: 'Crystal-blue water fills the courtyard pool beside palm-lined decks and illuminated warm suites.',
+      },
+    ],
+  },
+  {
+    id: 'rowhouses',
+    num: '03',
+    label: 'Row Houses',
+    project: 'Shakti Lake City',
+    detail: '460 Plots · Nansad, Kamrej, Surat',
+    status: 'Delivered',
+    image: '/projects/shakti-lake-city.jpg',
+    alt: 'Shakti Lake City row houses community at sunset',
+    stages: [
+      {
+        eyebrow: '01 — Rough Land',
+        title: 'Neighborhoods',
+        accent: 'Begin Here.',
+        copy: 'Raw plotted land measured into harmonious residential parcels along a straight community lane.',
+      },
+      {
+        eyebrow: '02 — Plinth & Road',
+        title: 'Graded For',
+        accent: 'Living.',
+        copy: 'Internal lane paving and individual house foundation plinths align cleanly across the row.',
+      },
+      {
+        eyebrow: '03 — Villa Walls',
+        title: 'Built Side',
+        accent: 'By Side.',
+        copy: 'Duplex masonry walls, recessed floor slabs, and cantilevered balconies rise together in rhythm.',
+      },
+      {
+        eyebrow: '04 — Completed Row',
+        title: 'Shakti',
+        accent: 'Lake City.',
+        copy: 'Refined modern duplex row houses complete with bronze doors, parapet roofs, and green front lawns.',
+      },
+    ],
+  },
+  {
+    id: 'commercial',
+    num: '04',
+    label: 'Commercial Hub',
+    project: 'Crystal Icon',
+    detail: '90,000 sq. ft. · 85 Shops · Dindoli, Surat',
+    status: 'Ongoing',
+    image: '/projects/crystal-icon.jpg',
+    alt: 'Crystal Icon commercial hub in Dindoli, Surat',
+    stages: [
+      {
+        eyebrow: '01 — Rough Land',
+        title: 'Prime Urban',
+        accent: 'Potential.',
+        copy: 'High-visibility Dindoli corridor site cleared and prepared for flagship retail architecture.',
+      },
+      {
+        eyebrow: '02 — Retail Arcade',
+        title: 'Built For',
+        accent: 'Commerce.',
+        copy: 'Wide stone podium, double-height showroom atrium, and dark steel structural columns take form.',
+      },
+      {
+        eyebrow: '03 — Curved Drum',
+        title: 'Signature',
+        accent: 'Frontage.',
+        copy: 'Upper office glazing, champagne-gold piers, and the curved copper mesh facade lock into place.',
+      },
+      {
+        eyebrow: '04 — Completed Hub',
+        title: 'Crystal',
+        accent: 'Icon.',
+        copy: '85 flagship commercial shops illuminated beneath warm LED soffits and palm-lined promenades.',
+      },
+    ],
+  },
+];
