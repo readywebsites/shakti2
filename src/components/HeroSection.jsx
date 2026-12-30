@@ -27,6 +27,7 @@ export function HeroSection() {
   const photoRefs = useRef([]);
   const copyRef = useRef(null);
   const barRef = useRef(null);
+  const shellRef = useRef(null);
   const activeIdxRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -40,6 +41,10 @@ export function HeroSection() {
     const val = locked ? 'hidden' : '';
     document.documentElement.style.overflowY = val;
     document.body.style.overflowY = val;
+    document.documentElement.classList.toggle('is-hero-locked', locked);
+    if (shellRef.current) {
+      shellRef.current.classList.toggle('is-hero-locked', locked);
+    }
   }, []);
 
   // Scroll straight into a target section with ZERO blank white flash!
@@ -70,10 +75,10 @@ export function HeroSection() {
 
       unlockedRef.current = false;
       setIsUnlocked(false);
-      setDocumentLock(true);
       if (window.scrollY > 0) {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
+      setDocumentLock(true);
 
       if (!immediate) {
         isTransitioningRef.current = true;
@@ -333,7 +338,7 @@ export function HeroSection() {
   };
 
   return (
-    <div className="shakti-shell">
+    <div ref={shellRef} className={`shakti-shell${!isUnlocked ? ' is-hero-locked' : ''}`}>
       <Navbar onReset={handleReset} onLight={navLight} />
 
       <main>
